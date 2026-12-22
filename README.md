@@ -176,7 +176,7 @@ https://kiasumiles.space/health
 
 Confidence and last-verified fields are useful signals, not guarantees that every merchant classification or bank rule is current. Recommendations are informational; check the bank’s current terms when the stakes are high.
 
-For supported Amaze pairings, include both Amaze and the paired card in the confirmed stack.
+Instarem suspended Amaze payments on 2 December 2026. Use the underlying credit card directly.
 
 ## Hosted MCP reference
 

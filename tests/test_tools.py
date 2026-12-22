@@ -11,7 +11,8 @@ def test_list_cards_returns_all_cards():
     ids = [card["card_id"] for card in result["cards"]]
     assert "hsbc_revolution" in ids
     assert "uob_ppv" in ids
-    assert result["total"] >= 10
+    assert "amaze_citi" not in ids
+    assert result["total"] == len(ids)
 
 
 def test_list_cards_can_filter_by_bank():
@@ -97,7 +98,7 @@ def test_comparison_preserves_unknown_merchant_context(category):
     result = tools.compare_payment_methods(
         "xyzzy_nonexistent_9999", ["citi_rewards_mc", "amaze"], category=category
     )
-    assert len(result["methods"]) == 4
+    assert len(result["methods"]) == 3
     for method in result["methods"]:
         assert method["merchant_matched"] is False
         if category is None:
@@ -256,7 +257,7 @@ def test_currency_inputs_validated_without_wallet(handler, field, value):
         handler("Unknown merchant", cards=[], **{field: value})
 
 
-def test_payment_method_comparison_includes_amaze_only_when_supplied():
+def test_payment_method_comparison_skips_suspended_amaze():
     without_amaze = tools.compare_payment_methods(
         "NTUC FairPrice", cards=["citi_rewards_mc"], amount_sgd=20.0
     )
@@ -267,8 +268,8 @@ def test_payment_method_comparison_includes_amaze_only_when_supplied():
     assert [row["payment_method"] for row in without_amaze["methods"]] == [
         "mobile_contactless", "contactless", "online"
     ]
-    assert [row["payment_method"] for row in with_amaze["methods"]][-1] == "amaze"
-    assert "amaze" not in with_amaze["skipped_cards"]
+    assert with_amaze["methods"] == without_amaze["methods"]
+    assert "amaze" in with_amaze["skipped_cards"]
 
 
 def test_payment_method_comparison_preserves_channel_for_inferred_merchant():

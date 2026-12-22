@@ -110,8 +110,8 @@ raw card IDs, MCC codes, or technical fields unless the user asks for diagnostic
 """ + CONVERSATION_FLOW,
     "kiasumiles_compare_payment_methods": """Compare payment methods for the same merchant and supplied card stack.
 
-Use this when payment method is unspecified or the user asks whether to pay by mobile wallet, physical contactless card, online, or
-through Amaze. Pass amount_sgd when known. Amaze is compared only when the user supplied it.
+Use this when payment method is unspecified or the user asks whether to pay by mobile wallet, physical contactless card, or online.
+Amaze payments are suspended. Use the remaining cards directly. Pass amount_sgd when known.
 For Chocolate, chocolate_eligible requires the card linked and verified on HeyMax
 with matching account emails; from October 2026 it also requires prior-month SGD balance eligibility. Omit it when unknown,
 or pass false when ineligible.
@@ -168,7 +168,7 @@ Reuse known mappings. Ask for banks only if the user does not know their card na
 For multiple banks, list once and filter internally. Present relevant card names only.""",
     "kiasumiles_configure": """Save or replace the user's KiasuMiles wallet on this device.
 
-Use this after matching the card names the user carries. Include Amaze when mentioned. Confirm
+Use this after matching the card names the user carries. Confirm
 the saved card names in plain English. The hosted service does not store this wallet.""",
     "kiasumiles_get_wallet": """Show the card names saved in the local KiasuMiles wallet.""",
     "kiasumiles_lookup": """Recommend the best saved card for a Singapore merchant.

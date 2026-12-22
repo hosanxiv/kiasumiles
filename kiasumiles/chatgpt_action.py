@@ -30,7 +30,7 @@ def _public_json(value: Any) -> Any:
 
 
 def _card_lookup() -> dict[str, str]:
-    lookup: dict[str, str] = {"amaze": "amaze"}
+    lookup: dict[str, str] = {}
     for card in tools._loader.cards():
         lookup[card.card_id.lower()] = card.card_id
         lookup[card.card_name.lower()] = card.card_id

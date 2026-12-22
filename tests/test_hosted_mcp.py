@@ -38,7 +38,7 @@ def test_new_tools_are_callable_through_mcp_with_generated_schemas():
         )
         payload = json.loads(result[0].text)
         assert payload["wallet_stored"] is False
-        assert payload["methods"][-1]["payment_method"] == "amaze"
+        assert all(row["payment_method"] != "amaze" for row in payload["methods"])
 
         result = await hosted.mcp.call_tool(
             "kiasumiles_changes_since", {"since": "2026-08-01"}

@@ -61,16 +61,15 @@ def local_runtime(tmp_path, monkeypatch):
 
 
 def test_configure_validates_and_saves_canonical_names(local_runtime):
-    result = local.kiasumiles_configure(["uob_ppv", "Amaze (Instarem)"])
+    result = local.kiasumiles_configure(["uob_ppv"])
 
     assert result == {
-        "saved_cards": ["UOB Preferred Platinum Visa", "Amaze (Instarem)"],
+        "saved_cards": ["UOB Preferred Platinum Visa"],
         "wallet_configured": True,
         "wallet_stored_locally": True,
     }
     assert client_wallet.load_wallet() == [
         "UOB Preferred Platinum Visa",
-        "Amaze (Instarem)",
     ]
 
 
@@ -107,7 +106,7 @@ def test_get_wallet_resolves_existing_id_wallet_to_plain_names(local_runtime):
 
     result = local.kiasumiles_get_wallet()
 
-    assert result["cards"] == ["UOB Preferred Platinum Visa", "Amaze (Instarem)"]
+    assert result["cards"] == ["UOB Preferred Platinum Visa"]
     assert result["wallet_stored_locally"] is True
 
 
@@ -186,7 +185,7 @@ def test_local_wallet_round_trip_uses_real_hosted_action(tmp_path, monkeypatch):
     monkeypatch.setattr(local, "_client", HostedClient(transport=transport))
 
     configured = local.kiasumiles_configure(
-        ["UOB Preferred Platinum Visa", "Amaze (Instarem)"]
+        ["UOB Preferred Platinum Visa"]
     )
     result = local.kiasumiles_lookup(
         "NTUC FairPrice",
@@ -195,7 +194,6 @@ def test_local_wallet_round_trip_uses_real_hosted_action(tmp_path, monkeypatch):
 
     assert configured["saved_cards"] == [
         "UOB Preferred Platinum Visa",
-        "Amaze (Instarem)",
     ]
     assert result["recommendations"]
     assert result["wallet_stored"] is False

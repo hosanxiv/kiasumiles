@@ -33,7 +33,6 @@ _CHANNEL_ALIASES = {
 }
 
 _CARD_ALIASES = {
-    "amaze (instarem)": "amaze",
     "uob preferred visa": "uob_ppv",
     "uob preferred platinum visa": "uob_ppv",
 }
@@ -51,7 +50,7 @@ def _normalize_card_key(card: str) -> str:
 
 
 def _resolve_card_inputs(cards: list[str]) -> tuple[list[str], list[str]]:
-    lookup = {_normalize_card_key(key): value for key, value in {"amaze": "amaze", **_CARD_ALIASES}.items()}
+    lookup = {_normalize_card_key(key): value for key, value in _CARD_ALIASES.items()}
     for card in _loader.cards():
         lookup[_normalize_card_key(card.card_id)] = card.card_id
         lookup[_normalize_card_key(card.card_name)] = card.card_id
@@ -110,10 +109,6 @@ def _lookup_for_cards(
     wallet_has_amaze = "amaze" in cards
 
     wallet_cards = [c for c in _loader.cards() if c.card_id in cards]
-    if wallet_has_amaze and "citi_rewards_mc" in cards and "amaze_citi" not in cards:
-        pairing = next((c for c in _loader.cards() if c.card_id == "amaze_citi"), None)
-        if pairing:
-            wallet_cards.append(pairing)
     top_n = 5
 
     try:
@@ -320,14 +315,13 @@ def compare_payment_methods(
     revolution_prior_eligible_spend_sgd: float | None = None,
 ) -> dict:
     cards, skipped = _resolve_card_inputs(cards)
-    direct_cards = [card for card in cards if card not in {"amaze", "amaze_citi"}]
     methods = []
     payment_methods = ["mobile_contactless", "contactless", "online"]
     if re.search(r"\bchagee\b", merchant, re.I):
         payment_methods.append("app")
     for payment_method in payment_methods:
         result = lookup_hosted(
-            merchant, direct_cards, outlet, payment_method, category, amount_sgd, chocolate_eligible, smart_statement_spend_sgd,
+            merchant, cards, outlet, payment_method, category, amount_sgd, chocolate_eligible, smart_statement_spend_sgd,
             vantage_miles_selected=vantage_miles_selected,
             transaction_currency=transaction_currency, payment_gateway_country=payment_gateway_country, is_recurring=is_recurring,
             revolution_ega_eligible=revolution_ega_eligible,
@@ -335,23 +329,6 @@ def compare_payment_methods(
         )
         methods.append({
             "payment_method": payment_method,
-            "merchant_matched": result.get("merchant_matched", False),
-            "message": result.get("message"),
-            "best_guaranteed": (result.get("recommendations") or [None])[0],
-            "best_if_conditions_met": (result.get("conditional_recommendations") or [None])[0],
-            "routing_note": result.get("routing_note"),
-            "low_confidence_note": result.get("low_confidence_note"),
-        })
-
-    has_amaze_pair = "amaze" in cards and (
-        "citi_rewards_mc" in cards or "amaze_citi" in cards
-    )
-    if has_amaze_pair:
-        result = lookup_hosted(
-            merchant, ["amaze", "amaze_citi"], outlet, "contactless", category, amount_sgd
-        )
-        methods.append({
-            "payment_method": "amaze",
             "merchant_matched": result.get("merchant_matched", False),
             "message": result.get("message"),
             "best_guaranteed": (result.get("recommendations") or [None])[0],

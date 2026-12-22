@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from kiasumiles.data.loader import DataLoader, CardRule
 from kiasumiles.engine.router import effective_mpd, rank_cards
@@ -20,18 +22,6 @@ def test_effective_mpd_ineligible_mcc_returns_base(cards):
     assert result == rev.base_rate_mpd
 
 
-def test_effective_mpd_amaze_card_nets_fee(cards):
-    amaze = next(c for c in cards if c.card_id == "amaze_citi")
-    result = effective_mpd(amaze, "5812", wallet_has_amaze=True)
-    assert result == pytest.approx(3.96, rel=0.01)  # 4mpd * (1 - 0.01)
-
-
-def test_effective_mpd_amaze_card_without_amaze_in_wallet(cards):
-    amaze = next(c for c in cards if c.card_id == "amaze_citi")
-    result = effective_mpd(amaze, "5812", wallet_has_amaze=False)
-    assert result == amaze.base_rate_mpd
-
-
 def test_rank_cards_returns_top_n(cards):
     wallet_ids = ["hsbc_revolution", "uob_ppv", "dbs_altitude_visa"]
     wallet_cards = [c for c in cards if c.card_id in wallet_ids]
@@ -51,12 +41,6 @@ def test_rank_cards_sorted_descending(cards):
     results = rank_cards("5812", cards, wallet_has_amaze=False, top_n=5)
     rates = [r["earn_rate_mpd"] for r in results]
     assert rates == sorted(rates, reverse=True)
-
-
-def test_effective_mpd_amaze_card_ineligible_mcc_returns_base(cards):
-    amaze = next(c for c in cards if c.card_id == "amaze_citi")
-    result = effective_mpd(amaze, "9999", wallet_has_amaze=True)
-    assert result == amaze.base_rate_mpd
 
 
 def test_dbs_yuu_base_rate_at_non_yuu_merchant(cards):
@@ -166,18 +150,6 @@ def test_altitude_amount_estimate_rounds_awarded_points(cards):
     assert result["estimated_miles"] == 10.0
 
 
-def test_amaze_fee_does_not_reduce_miles_credited(cards):
-    amaze = next(c for c in cards if c.card_id == "amaze_citi")
-
-    result = rank_cards(
-        "5812", [amaze], wallet_has_amaze=True, top_n=1,
-        channel="contactless", amount_sgd=20.0,
-    )[0]
-
-    assert result["earn_rate_mpd"] == pytest.approx(3.96)
-    assert result["estimated_miles"] == 80.0
-
-
 def test_single_transaction_never_proves_monthly_minimum_spend():
     rule = CardRule(
         card_id="minimum-spend",
@@ -249,3 +221,8 @@ def test_dbs_womans_world_uses_split_points_rounding(cards):
     )[0]
 
     assert result["estimated_miles"] == 2.0
+
+def test_retired_amaze_pair_from_older_data_cannot_earn(cards):
+    pair = replace(cards[0], card_id="amaze_citi", requires_amaze=True)
+    assert effective_mpd(pair, "5812", wallet_has_amaze=True) == 0
+    assert rank_cards("5812", [pair], wallet_has_amaze=True, top_n=1) == []

@@ -23,13 +23,6 @@ def _normalize_cards(cards: list[str]) -> list[str]:
     return normalized
 
 
-def _display_cards(cards: list[str], resolved: list[str]) -> list[str]:
-    display = list(resolved)
-    if "amaze" in _normalize_cards(cards) and "Amaze (Instarem)" not in display:
-        display.append("Amaze (Instarem)")
-    return display
-
-
 def _load_wallet_result() -> tuple[list[str], dict[str, Any] | None]:
     try:
         return client_wallet.load_wallet(), None
@@ -74,7 +67,7 @@ def kiasumiles_configure(cards: list[str]) -> dict[str, Any]:
             "unmatched_cards": inspection["unmatched_cards"],
         }
 
-    saved_cards = _display_cards(normalized, inspection["cards"])
+    saved_cards = inspection["cards"]
     try:
         client_wallet.save_wallet(saved_cards)
     except client_wallet.WalletFileError:
@@ -111,7 +104,7 @@ def kiasumiles_get_wallet() -> dict[str, Any]:
             "message": "Your wallet is saved locally, but card names could not be refreshed right now.",
         }
     return {
-        "cards": _display_cards(wallet, inspection["cards"]),
+        "cards": inspection["cards"],
         "wallet_configured": True,
         "wallet_stored_locally": True,
     }

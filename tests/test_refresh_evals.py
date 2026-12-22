@@ -1620,3 +1620,18 @@ def test_chocolate_minimum_transaction(ocbc_rewards, amount, expected_rate):
     if amount < .5:
         assert row["estimated_miles"] == 0
         assert "below_minimum_transaction" in row["reason_codes"]
+
+@pytest.mark.parametrize("day,currency,mode,miles", [
+    (date(2026, 10, 31), "JPY", "conditional", 28),
+    (date(2026, 11, 1), "JPY", "conditional", 32),
+    (date(2027, 1, 31), "MYR", "conditional", 32),
+    (date(2027, 2, 1), "MYR", "conditional", 28),
+    (date(2026, 12, 22), "JPY", "guaranteed", 12),
+    (date(2026, 12, 22), "USD", "conditional", 28),
+])
+def test_horizon_winter_currency_promotion(ocbc_rewards, day, currency, mode, miles):
+    card = replace(ocbc_rewards, card_id="maybank_horizon", eligible_merchants=[],
+                   earn_rate_mpd=2.8, base_rate_mpd=1.2, min_spend=800)
+    row = rank_cards("5999", [card], False, 1, "Example", "online", mode, 10,
+                     transaction_currency=currency, as_of=day)[0]
+    assert row["estimated_miles"] == miles

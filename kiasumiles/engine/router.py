@@ -146,7 +146,7 @@ _HORIZON_EXCLUDED_DESCRIPTORS = re.compile(
 
 
 def _maybank_rule(rule: CardRule, mcc: str, channel: str | None,
-                  transaction_currency: str | None = None) -> CardRule:
+                  transaction_currency: str | None = None, as_of: date | None = None) -> CardRule:
     if rule.card_id == "maybank_vi":
         foreign = transaction_currency != "SGD" if transaction_currency else channel == "fcy"
         if mcc in {"6300", "6381", "6399"}:
@@ -159,6 +159,10 @@ def _maybank_rule(rule: CardRule, mcc: str, channel: str | None,
         return rule
     foreign = transaction_currency != "SGD" if transaction_currency else channel == "fcy"
     if foreign:
+        posting_day = as_of or datetime.now(ZoneInfo("Asia/Singapore")).date()
+        if (transaction_currency in {"CNY", "HKD", "IDR", "JPY", "KRW", "MYR", "THB", "TWD"}
+                and date(2026, 11, 1) <= posting_day <= date(2027, 1, 31)):
+            return replace(rule, eligible_mccs=[], earn_rate_mpd=3.2, cap_sgd=None)
         return replace(rule, eligible_mccs=[], cap_sgd=None)
     if mcc in _HORIZON_SELECTED_MCCS:
         return replace(rule, eligible_mccs=[], earn_rate_mpd=.16,
@@ -732,7 +736,9 @@ def effective_mpd(
     as_of: date | None = None,
 ) -> float:
     """Calculate net miles per dollar for this card at this MCC."""
-    rule = _maybank_rule(rule, mcc, channel)
+    if rule.requires_amaze or rule.card_id in {"amaze", "amaze_citi"}:
+        return 0.0
+    rule = _maybank_rule(rule, mcc, channel, as_of=as_of)
     mpd, _, _, _ = _rule_diagnostics(rule, mcc, wallet_has_amaze, merchant_name, channel, as_of)
     return mpd
 
@@ -788,9 +794,9 @@ def rank_cards(
         raise ValueError("The supplied merchant or payment does not qualify for the PPS SIA Group rate.")
     scored = []
     for rule in card_rules:
-        if rule.card_id == "amaze":
+        if rule.requires_amaze or rule.card_id in {"amaze", "amaze_citi"}:
             continue
-        rule = _maybank_rule(rule, mcc, channel, transaction_currency)
+        rule = _maybank_rule(rule, mcc, channel, transaction_currency, as_of)
         if rule.card_id == "krisflyer_uob" and ((merchant_name or "").casefold().strip() in {"singapore airlines", "scoot", "krisshop", "pelago"} or ((merchant_name or "").casefold().strip() == "kris+" and channel == "app")):
             rule = replace(rule, min_spend=0, earn_rate_mpd=3, base_rate_mpd=3)
         if rule.card_id == "stanChart_journey":

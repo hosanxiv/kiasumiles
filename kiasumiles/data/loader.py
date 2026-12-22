@@ -87,7 +87,8 @@ class DataLoader:
 
     def cards(self) -> list[CardRule]:
         if self._cards is None:
-            self._cards = self._load_cards()
+            self._cards = [rule for rule in self._load_cards()
+                           if rule.card_id not in {"amaze", "amaze_citi"} and not rule.requires_amaze]
         return self._cards
 
     def changes(self) -> list[RuleChange]:

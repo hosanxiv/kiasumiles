@@ -93,7 +93,7 @@ def test_chatgpt_compare_payment_methods_is_stateless_and_sanitized():
     assert response.status_code == 200
     payload = response.json()
     assert payload["wallet_stored"] is False
-    assert payload["methods"][-1]["payment_method"] == "amaze"
+    assert all(row["payment_method"] != "amaze" for row in payload["methods"])
     assert_no_public_technical_keys(payload)
 
 
